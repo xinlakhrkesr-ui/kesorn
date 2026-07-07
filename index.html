@@ -3,618 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เกมตีตัวตุ่น แม่ ก กา - AR Learning Game</title>
-    
+    <title>เกมคณิตศาสตร์ AR: ตะลุยแดนจำนวนเต็ม</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
     <style>
         :root {
-            --primary-font: 'Kanit', sans-serif;
-            --sky-color: linear-gradient(to bottom, #76c7ff, #bce7ff);
-            --grass-dark: #2d8a4e;
-            --grass-light: #52c27d;
-            --wood-color: #8B4513;
-            --wood-light: #CD853F;
+            --bg-color: #f0f4f8;
+            --primary-color: #ffb7b2;
+            --secondary-color: #b5ead7;
+            --accent-color: #c7ceea;
+            --text-color: #4a4a4a;
+            --correct-color: #b5ead7;
+            --wrong-color: #ff9aa2;
+            --font-main: 'Kanit', sans-serif;
         }
 
         * {
             box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
             user-select: none;
-            -webkit-user-select: none;
         }
 
         body {
-            margin: 0;
-            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
             width: 100vw;
             height: 100vh;
-            overflow: hidden;
-            font-family: var(--primary-font);
-            background: var(--sky-color);
             display: flex;
             justify-content: center;
             align-items: center;
         }
 
-        /* Container หลักล็อกสัดส่วนเพื่อความเสถียร */
-        #game-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            max-width: 1280px;
-            max-height: 720px;
-            aspect-ratio: 16/9;
-            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 40%, #52c27d 40%, #2d8a4e 100%);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            overflow: hidden;
-            border-radius: 12px;
-        }
-
-        /* --- กล้องและ AR Overlay --- */
-        #video-container {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 240px;
-            height: 180px;
-            border: 4px solid white;
-            border-radius: 10px;
-            overflow: hidden;
-            transform: scaleX(-1); /* Mirror กล้อง */
-            z-index: 5;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-            background: #000;
-        }
-        #webcam {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        #ar-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        /* ค้อนจำลอง */
-        .hammer-cursor {
-            position: absolute;
-            width: 70px;
-            height: 70px;
-            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M50 10l4 4-24 24-4-4z" fill="%238B4513"/><path d="M48 6l10 10-6 6-10-10z" fill="%23A9A9A9"/><circle cx="18" cy="46" r="4" fill="%23FFD700"/></svg>') no-repeat center/contain;
-            pointer-events: none;
-            z-index: 99;
-            transform: translate(-50%, -50%);
-            transition: transform 0.05s ease;
-        }
-        .hammer-cursor.hit {
-            transform: translate(-50%, -50%) rotate(-30deg) scale(1.2);
-        }
-
-        /* เตือนยกมือ */
-        #hand-warning {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(255, 68, 68, 0.9);
-            color: white;
-            padding: 10px 24px;
-            border-radius: 30px;
-            font-size: clamp(16px, 2.5vw, 22px);
-            font-weight: bold;
-            z-index: 12;
-            display: none;
-            animation: pulse 1s infinite;
-            border: 2px solid white;
-        }
-
-        /* --- ตกแต่งฉากหลัง --- */
-        .cloud {
-            position: absolute;
-            background: white;
-            border-radius: 50px;
-            opacity: 0.85;
-            animation: float 25s linear infinite;
-        }
-        .cloud::before, .cloud::after {
-            content: ''; position: absolute; background: white; border-radius: 50%;
-        }
-        .cloud.c1 { width: 120px; height: 40px; top: 10%; left: -150px; }
-        .cloud.c1::before { width: 50px; height: 50px; top: -20px; left: 15px; }
-        .cloud.c1::after { width: 70px; height: 70px; top: -35px; left: 45px; }
-        
-        .sun {
-            position: absolute; top: 20px; left: 40px; width: 80px; height: 80px;
-            background: #FFD700; border-radius: 50%; box-shadow: 0 0 20px #FF8C00;
-        }
-
-        /* --- หน้าจอต่างๆ --- */
+        /* Utility Screens */
         .screen {
             position: absolute;
-            width: 100%;
-            height: 100%;
             top: 0;
             left: 0;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 20;
-        }
-        .screen.active { display: flex; }
-
-        /* ป้ายไม้ 3D */
-        .wood-sign {
-            background: linear-gradient(135deg, var(--wood-light), var(--wood-color));
-            border: 6px solid #5c2d0c;
-            border-radius: 20px;
-            box-shadow: 0 8px 0 #3d1e08, 0 15px 20px rgba(0,0,0,0.4);
-            color: white;
-            text-shadow: 3px 3px 0px #3d1e08;
-            text-align: center;
-            padding: 20px 40px;
-            margin-bottom: 20px;
-        }
-
-        /* ปุ่มกดดีไซน์การ์ตูน เด้งดึ๋ง */
-        .btn-bounce {
-            background: linear-gradient(to bottom, #ff9600, #ff5100);
-            border: 4px solid white;
-            border-radius: 50px;
-            color: white;
-            font-size: clamp(24px, 4vw, 36px);
-            font-weight: 800;
-            padding: 15px 50px;
-            cursor: pointer;
-            box-shadow: 0 8px 0 #b33900, 0 15px 20px rgba(0,0,0,0.3);
-            text-shadow: 2px 2px 0 #b33900;
-            transition: all 0.1s ease;
-            animation: bounce 2s infinite;
-        }
-        .btn-bounce:active {
-            transform: translateY(6px);
-            box-shadow: 0 2px 0 #b33900, 0 5px 10px rgba(0,0,0,0.3);
-        }
-
-        /* --- หน้าเริ่มเกม --- */
-        #start-screen .wood-sign h1 {
-            font-size: clamp(32px, 5vw, 55px);
-            margin: 0;
-            font-weight: 800;
-        }
-        .instruction-card {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 15px;
-            padding: 20px;
-            width: 85%;
-            max-width: 650px;
-            margin-bottom: 30px;
-            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-            border: 3px solid #52c27d;
-        }
-        .instruction-card h3 { margin-top: 0; color: #2d8a4e; font-size: 22px; text-center }
-        .step {
-            display: flex;
-            align-items: center;
-            margin-bottom: 12px;
-            font-size: clamp(16px, 2vw, 19px);
-            color: #333;
-            font-weight: 600;
-        }
-        .step-num {
-            background: #ff5100;
-            color: white;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 15px;
-            font-weight: bold;
-            flex-shrink: 0;
-        }
-
-        /* --- หน้าเล่นเกม --- */
-        #hud {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            display: flex;
-            gap: 20px;
-            z-index: 6;
-        }
-        .hud-item {
-            background: linear-gradient(135deg, var(--wood-light), var(--wood-color));
-            border: 3px solid #5c2d0c;
-            border-radius: 12px;
-            padding: 8px 20px;
-            color: white;
-            font-size: clamp(18px, 2.5vw, 26px);
-            font-weight: bold;
-            box-shadow: 0 4px 0 #3d1e08;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .time-flash {
-            color: #ff3333 !important;
-            animation: flash 0.5s infinite alternate;
-        }
-
-        /* สนามหลุมตาราง 3x3 */
-        #grid-container {
-            position: absolute;
-            bottom: 5%;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 90%;
-            max-width: 800px;
-            height: 55%;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            grid-template-rows: repeat(3, 1fr);
-            gap: 15px;
-            z-index: 4;
-        }
-        .hole-wrapper {
-            position: relative;
             width: 100%;
             height: 100%;
-            overflow: visible; /* ยอมให้ป้ายคำลอยเกินหลุมได้ */
-        }
-        .hole {
-            position: absolute;
-            bottom: 0;
-            left: 5%;
-            width: 90%;
-            height: 40%;
-            background: #3d1e08;
-            border-radius: 50%;
-            border: 4px solid #1a0c04;
-            box-shadow: inset 0 10px 10px rgba(0,0,0,0.6);
-            z-index: 1;
-        }
-        
-        /* ตัวตุ่นอนิเมชัน */
-        .mole {
-            position: absolute;
-            bottom: 15%;
-            left: 15%;
-            width: 70%;
-            height: 75%;
-            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><ellipse cx="32" cy="36" rx="22" ry="26" fill="%23A0522D"/><circle cx="23" cy="24" r="3" fill="%23000"/><circle cx="41" cy="24" r="3" fill="%23000"/><ellipse cx="32" cy="30" rx="5" ry="3" fill="%23FFB6C1"/><path d="M26 38 q6 4 12 0" stroke="%23000" stroke-width="2" fill="none"/><ellipse cx="32" cy="50" rx="14" ry="10" fill="%23DEB887"/></svg>') no-repeat center bottom/contain;
-            z-index: 2;
-            transform: translateY(110%);
-            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            pointer-events: none;
-        }
-        .mole.up {
-            transform: translateY(0);
-        }
-
-        /* ป้ายคำศัพท์ */
-        .word-tag {
-            position: absolute;
-            top: -25px;
-            left: 50%;
-            transform: translateX(-50%) scale(0);
-            background: #fff;
-            border: 3px solid #ff9600;
-            color: #333;
-            padding: 4px 15px;
-            border-radius: 15px;
-            font-size: clamp(18px, 3.5vw, 28px);
-            font-weight: 800;
-            white-space: nowrap;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-            transition: transform 0.2s ease;
-            z-index: 3;
-        }
-        .mole.up .word-tag {
-            transform: translateX(-50%) scale(1);
-        }
-        .word-tag.correct { background-color: #a3ffb4 !important; border-color: #2d8a4e !important; }
-        .word-tag.wrong { background-color: #ffb3b3 !important; border-color: #cc0000 !important; }
-
-        /* ตัวเลขลอยขึ้นตอนตี (+10 / -5) */
-        .score-float {
-            position: absolute;
-            font-size: 32px;
-            font-weight: 900;
-            text-shadow: 2px 2px 0px #000;
-            animation: floatUp 0.8s ease-out forwards;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             z-index: 10;
-            pointer-events: none;
-        }
-
-        /* --- หน้าจบเกม --- */
-        #end-screen .wood-sign h2 { font-size: 45px; margin: 0; }
-        .result-box {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            width: 80%;
-            max-width: 500px;
+            background: radial-gradient(circle, #fdfbf7 0%, #eef2f7 100%);
+            padding: 20px;
             text-align: center;
-            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-            margin-bottom: 25px;
-            border: 4px solid var(--wood-color);
-        }
-        .final-score { font-size: 55px; color: #ff5100; font-weight: 800; margin: 10px 0; }
-        .stats { font-size: 22px; color: #555; margin: 8px 0; font-weight: 600; }
-
-        /* --- Animations --- */
-        @keyframes float { 0% { transform: translateX(0); } 100% { transform: translateX(1400px); } }
-        @keyframes bounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8px) scale(1.03); } }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-        @keyframes flash { from { opacity: 1; } to { opacity: 0.3; } }
-        @keyframes floatUp {
-            0% { opacity: 1; transform: translateY(0) scale(1); }
-            100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
-        }
-    </style>
-</head>
-<body>
-
-    <div id="game-container">
-        <div class="sun"></div>
-        <div class="cloud c1"></div>
-        
-        <div id="video-container">
-            <video id="webcam" autoplay playsinline></video>
-        </div>
-        
-        <canvas id="ar-canvas"></canvas>
-        <div id="hand-warning">✋ กรุณายกมือขึ้นให้กล้องเห็นบริเวณหน้าจอ</div>
-
-        <div id="start-screen" class="screen active">
-            <div class="wood-sign">
-                <h1>🔨 เกมตีตัวตุ่น แม่ ก กา 🔨</h1>
-            </div>
-            
-            <div class="instruction-card">
-                <h3>💡 วิธีการเล่นสไตล์ AR (ใช้กล้องแทนค้อน)</h3>
-                <div class="step"><div class="step-num">1</div> ยกมือขึ้นให้กล้องเห็น จะมีค้อนไม้จำลองลอยตามปลายนิ้วชี้ของคุณครู/นักเรียน</div>
-                <div class="step"><div class="step-num">2</div> ขยับมือเพื่อเลื่อนค้อนไป <b>"ตี"</b> ตัวตุ่นที่ชูป้ายคำ <b>"แม่ ก กา"</b> (คำที่ไม่มีตัวสะกด)</div>
-                <div class="step"><div class="step-num">3</div> 🟢 แม่ ก กา ได้ +10 คะแนน | 🔴 ตีคำมีตัวสะกด โดนหัก -5 คะแนน (มีเวลา 60 วินาที)</div>
-            </div>
-
-            <button class="btn-bounce" onclick="startGame()">เริ่มเกมเลย! 🚀</button>
-        </div>
-
-        <div id="play-screen" class="screen">
-            <div id="hud">
-                <div class="hud-item" id="time-display">⏱️ เวลา: 60</div>
-                <div class="hud-item" id="score-display">🏆 คะแนน: 0</div>
-            </div>
-
-            <div id="grid-container">
-                </div>
-        </div>
-
-        <div id="end-screen" class="screen">
-            <div class="wood-sign">
-                <h2>⌛ หมดเวลาแล้ว! ⌛</h2>
-            </div>
-            <div class="result-box">
-                <div id="feedback-text" style="font-size: 26px; font-weight: bold; color: #2d8a4e;">ยอดเยี่ยมมากเลยเด็กๆ!</div>
-                <div class="final-score" id="final-score-display">0 คะแนน</div>
-                <div class="stats" id="stat-correct">ตีถูกแม่ ก กา: 0 ครั้ง</div>
-                <div class="stats" id="stat-wrong">ตีผิดติดตัวสะกด: 0 ครั้ง</div>
-            </div>
-            <button class="btn-bounce" onclick="restartGame()">เล่นอีกครั้ง 🔄</button>
-        </div>
-    </div>
-
-    <script>
-        // --- ข้อมูลคำศัพท์ภาษาไทย ---
-        const KOKA_WORDS = ["ปลา", "หมา", "ตา", "ขา", "ปู", "งู", "หู", "มือ", "เสือ", "เรือ", "ไก่", "นา", "ดี", "สี", "ผี", "ชา"];
-        const SAKOD_WORDS = ["เดือน", "นก", "ปาก", "กิน", "ลม", "ฝน", "คน", "บ้าน", "นอน", "จาน", "แมว", "ช้าง", "ลิง", "เป็ด"];
-
-        // --- ตัวแปรควบคุมระบบเกม ---
-        let score = 0;
-        let timeLeft = 60;
-        let gameInterval = null;
-        let activeMoles = Array(9).fill(false);
-        let moleTimeouts = Array(9).fill(null);
-        let statHitCorrect = 0;
-        let statHitWrong = 0;
-        
-        // --- การตั้งค่า MediaPipe และระบบ AR ---
-        const videoElement = document.getElementById('webcam');
-        const canvasElement = document.getElementById('ar-canvas');
-        const canvasCtx = canvasElement.getContext('2d');
-        let currentHands = []; // เก็บตำแหน่งปลายนิ้วชี้ของแต่ละมือ
-        let lastHandSeenTime = Date.now();
-
-        // --- Web Audio API ระบบสร้างเสียงสังเคราะห์ ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function playTone(freq, type, duration) {
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch(e) { console.log("Audio error", e); }
-        }
-        function soundCorrect() { playTone(587.33, 'triangle', 0.15); setTimeout(() => playTone(880, 'triangle', 0.2), 80); }
-        function soundWrong() { playTone(220, 'sawtooth', 0.3); }
-        function soundPop() { playTone(330, 'sine', 0.1); }
-
-        // --- สร้างโครงสร้างหลุม 9 หลุมใน HTML ---
-        const gridContainer = document.getElementById('grid-container');
-        for (let i = 0; i < 9; i++) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'hole-wrapper';
-            wrapper.id = `hole-wrap-${i}`;
-            wrapper.innerHTML = `
-                <div class="mole" id="mole-${i}">
-                    <div class="word-tag" id="tag-${i}"></div>
-                </div>
-                <div class="hole"></div>
-            `;
-            gridContainer.appendChild(wrapper);
         }
 
-        // --- เริ่มต้นระบบกล้องและ MediaPipe Hands ---
-        const hands = new Hands({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        });
-
-        // ตั้งค่าโมเดลแบบเบา (modelComplexity: 0) เพื่อให้ลื่นบนเครื่องสเปกต่ำตามข้อกำหนด
-        hands.setOptions({
-            maxNumHands: 2,
-            modelComplexity: 0,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
-        });
-
-        hands.onResults(onHandResults);
-
-        const camera = new Camera(videoElement, {
-            onFrame: async () => {
-                await hands.send({ image: videoElement });
-            },
-            width: 640,
-            height: 480
-        });
-        camera.start();
-
-        // --- จัดการผลลัพธ์การตรวจจับมือ ---
-        function onHandResults(results) {
-            // ปรับขนาดแคนวาสให้เต็มตู้คอนเทนเนอร์เกมเสมอ
-            const container = document.getElementById('game-container');
-            canvasElement.width = container.clientWidth;
-            canvasElement.height = container.clientHeight;
-
-            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-            currentHands = [];
-
-            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-                lastHandSeenTime = Date.now();
-                document.getElementById('hand-warning').style.display = 'none';
-
-                for (const landmarks of results.multiHandLandmarks) {
-                    // ใช้ข้อต่อนิ้วชี้เบอร์ 8 (INDEX_FINGER_TIP) ในการตี
-                    const indexTip = landmarks[8];
-                    
-                    // เนื่องจากกล้อง Mirror ไว้ ต้องกลับแกน X (1 - indexTip.x) เพื่อให้ทิศทางขยับตามจริง
-                    const x = (1 - indexTip.x) * canvasElement.width;
-                    const y = indexTip.y * canvasElement.height;
-
-                    currentHands.push({ x, y });
-
-                    // วาดค้อนไม้ AR บน Canvas ณ ปลายนิ้วชี้
-                    drawHammer(x, y);
-                    
-                    // สั่งการสแกนเช็คชนขอบเขตของตัวตุ่น (Collision Detection)
-                    checkHammerHit(x, y);
-                }
-            } else {
-                // หากไม่พบมือนานเกิน 1.5 วินาทีและอยู่ในโหมดเล่นเกม ให้แสดงคำเตือน
-                if (Date.now() - lastHandSeenTime > 1500 && document.getElementById('play-screen').classList.contains('active')) {
-                    document.getElementById('hand-warning').style.display = 'block';
-                }
-            }
+        .hidden {
+            display: none !important;
         }
 
-        // วาดภาพสัญลักษณ์ค้อนจำลองบน Canvas
-        function drawHammer(x, y) {
-            canvasCtx.save();
-            canvasCtx.translate(x, y);
-            
-            // วาดหัวค้อนไม้การ์ตูนแบบง่าย
-            canvasCtx.fillStyle = '#8B4513';
-            canvasCtx.fillRect(-35, -20, 70, 35);
-            canvasCtx.fillStyle = '#CD853F';
-            canvasCtx.fillRect(-35, -10, 70, 10);
-            // ด้ามค้อน
-            canvasCtx.fillStyle = '#DEB887';
-            canvasCtx.fillRect(-8, 15, 16, 40);
-            
-            // วาดจุดเล็งสีแดงตรงปลายยอดเพื่อให้นักเรียนกะระยะง่าย
-            canvasCtx.beginPath();
-            canvasCtx.arc(0, -2, 6, 0, 2 * Math.PI);
-            canvasCtx.fillStyle = '#ff2222';
-            canvasCtx.fill();
-            canvasCtx.lineWidth = 2;
-            canvasCtx.strokeStyle = 'white';
-            canvasCtx.stroke();
-            
-            canvasCtx.restore();
+        h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); color: #6c5ce7; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        h2 { font-size: clamp(1.8rem, 4vw, 3rem); margin-bottom: 15px; }
+        p { font-size: clamp(1.2rem, 2.5vw, 1.8rem); margin-bottom: 30px; color: #64748b; }
+
+        .btn {
+            background-color: #ffb7b2;
+            color: #4a4a4a;
+            border: none;
+            padding: 15px 50px;
+            font-size: clamp(1.5rem, 3vw, 2.2rem);
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
         }
 
-        // --- ระบบสุ่มและทำงานของตัวตุ่น ---
-        function spawnMole() {
-            if (timeLeft <= 0) return;
-
-            // หาหลุมที่ว่างอยู่
-            let availableHoles = [];
-            for (let i = 0; i < 9; i++) {
-                if (!activeMoles[i]) availableHoles.push(i);
-            }
-
-            if (availableHoles.length === 0) return;
-            const holeIdx = availableHoles[Math.floor(Math.random() * availableHoles.length)];
-
-            // ตั้งค่าสถานะหลุม
-            activeMoles[holeIdx] = true;
-            const mole = document.getElementById(`mole-${holeIdx}`);
-            const tag = document.getElementById(`tag-${holeIdx}`);
-
-            // สุ่มประเภทคำ: โอกาส 55% เป็นแม่ ก กา, 45% เป็นคำมีตัวสะกด
-            const isKoka = Math.random() < 0.55;
-            const word = isKoka 
-                ? KOKA_WORDS[Math.floor(Math.random() * KOKA_WORDS.length)]
-                : SAKOD_WORDS[Math.floor(Math.random() * SAKOD_WORDS.length)];
-
-            tag.textContent = word;
-            tag.className = 'word-tag'; // รีเซ็ตสีป้ายคำ
-            mole.dataset.type = isKoka ? 'koka' : 'sakod';
-            mole.dataset.hit = 'false';
-
-            // ดึงตัวตุ่นขึ้นมา
-            mole.classList.add('up');
-            soundPop();
-
-            // คำนวณความเร็วค้าง: ยิ่งเวลาเหลือน้อยลง ตัวตุ่นจะมุดไวขึ้น (1.8 วินาที ลดลงไปจนถึง 1.0 วินาที)
-            const duration = 1000 + (timeLeft / 60) * 800;
-
-            moleTimeouts[holeIdx] = setTimeout(() => {
-                mole.classList.remove('up');
-                setTimeout(() => {
-                    activeMoles[holeIdx] = false;
-                }, 200); // รออนิเมชันมุดลงเสร็จสิ้นก่อนเคลียร์สถานะหลุม
-            }, duration);
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.15);
+            background-color: #ff9aa2;
         }
 
-        // --- ระบบเช็คการชนขอบเขต (Collision Detection) ---
-        function checkHammerHit(hx, hy) {
-            for (let i = 0; i < 9; i++) {
-                const mole = document.getElementById(`mole-${i}`);
-                if (!activeMoles[i] || mole.dataset.hit === 'true') continue;
-
-                const wrapper = document.getElementById(`hole-wrap-${i}`);
-                const rect = wrapper.getBoundingClientRect();
-                const containerRect = document.getElementById('game-container').getBoundingClientRect();
-
-                // แปลงพิกัดของหลุมให้เทียบเท่าพิกัดบน Canvas หลัก
-                const wx = rect.left - containerRect.left + (rect.width / 2);
-                const wy = rect.top - containerRect.top + (rect.height / 2
+        /* Instructions Card */
+        .instructions {
+            background: white;
+            padding
